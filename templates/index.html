@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arena Turnamen: Manajemen Turnamen</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Arena Turnamen</h1>
+      <p>{{ tournaments|length }} turnamen dan {{ peserta|length }} tim terdaftar</p>
+      <form action="/logout" method="POST"><input type="hidden" name="csrf" value="{{ csrf_token() }}">Masuk sebagai {{ session.username }} ({{ session.role }}) <button type="submit">Keluar</button></form>
+    </div>
+  </header>
+
+  <main class="wrap{% if not admin %} readonly{% endif %}">
+    {% if admin %}<aside>
+      <section>
+        <h2>Daftarkan tim</h2>
+        <form action="/tim/daftar" method="POST"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <label>Turnamen
+            <select name="tournament_id" required>
+              <option value="">Pilih turnamen</option>
+              {% for t in tournaments %}
+              <option value="{{ t.id }}">{{ t.nama_turnamen }} ({{ t.game }})</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>Nama tim <input type="text" name="nama_tim" required maxlength="50"></label>
+          <label>WhatsApp kapten <input type="tel" name="captain_wa" required maxlength="20" placeholder="08xxxxxxxxxx"></label>
+          <button class="primary" type="submit">Daftarkan tim</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Buat turnamen</h2>
+        <form action="/turnamen/tambah" method="POST"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <label>Nama turnamen <input type="text" name="nama_turnamen" required maxlength="80"></label>
+          <label>Game <input type="text" name="game" required maxlength="50" placeholder="MLBB, PUBG, Valorant"></label>
+          <label>Tanggal <input type="date" name="tanggal" required></label>
+          <label>Format
+            <select name="format_pertandingan">
+              <option>Single Elimination</option>
+              <option>Double Elimination</option>
+              <option>Group + Knockout</option>
+            </select>
+          </label>
+          <label>Biaya daftar (Rp) <input type="number" name="biaya_daftar" min="0" value="0"></label>
+          <button class="primary" type="submit">Simpan turnamen</button>
+        </form>
+      </section>
+    </aside>{% endif %}
+
+    <div class="content">
+      <section>
+        <h2>Jadwal turnamen</h2>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Turnamen</th><th>Tanggal</th><th>Format</th><th>Biaya</th>{% if admin %}<th>Aksi</th>{% endif %}</tr></thead>
+            <tbody>
+              {% for t in tournaments %}
+              <tr>
+                <td><strong>{{ t.nama_turnamen }}</strong><small>{{ t.game }}</small></td>
+                <td class="num">{{ t.tanggal }}</td>
+                <td>{{ t.format_pertandingan }}</td>
+                <td class="num">{% if t.biaya_daftar %}Rp {{ "{:,}".format(t.biaya_daftar).replace(",", ".") }}{% else %}Gratis{% endif %}</td>
+                {% if admin %}<td>
+                  <form action="/turnamen/hapus/{{ t.id }}" method="POST" onsubmit="return confirm('Hapus turnamen ini beserta semua timnya?')"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                    <button class="danger" type="submit">Hapus</button>
+                  </form>
+                </td>{% endif %}
+              </tr>
+              {% else %}
+              <tr><td class="empty" colspan="5">Belum ada turnamen. </td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h2>Tim peserta</h2>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Tim</th><th>Turnamen</th><th>Status bayar</th>{% if admin %}<th>Ubah status</th>{% endif %}</tr></thead>
+            <tbody>
+              {% for p in peserta %}
+              <tr>
+                <td><strong>{{ p.nama_tim }}</strong>{% if admin %}<small>{{ p.captain_wa }}</small>{% endif %}</td>
+                <td>{{ p.nama_turnamen }}<br><small>{{ p.game }}</small></td>
+                <td><span class="status {% if p.status_pembayaran == 'Lunas / Terverifikasi' %}lunas{% elif p.status_pembayaran == 'Diskualifikasi' %}dq{% endif %}">{{ p.status_pembayaran }}</span></td>
+                {% if admin %}<td>
+                  <form class="update" action="/tim/status/{{ p.id }}" method="POST"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                    <select name="status_pembayaran" aria-label="Status bayar {{ p.nama_tim }}">
+                      {% for s in ['Belum Bayar', 'Lunas / Terverifikasi', 'Diskualifikasi'] %}
+                      <option {% if p.status_pembayaran == s %}selected{% endif %}>{{ s }}</option>
+                      {% endfor %}
+                    </select>
+                    <button type="submit">Simpan</button>
+                  </form>
+                </td>{% endif %}
+              </tr>
+              {% else %}
+              <tr><td class="empty" colspan="4">Belum ada tim yang mendaftar.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

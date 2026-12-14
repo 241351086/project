@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login Arena Turnamen</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body class="login">
+<form method="POST">
+  <h1>Arena Turnamen</h1>
+  {% if error %}<p class="err">{{ error }}</p>{% endif %}
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label>Username <input name="username" required autofocus></label>
+  <label>Password <input type="password" name="password" required></label>
+  <button class="primary" type="submit">Masuk</button>
+</form></body></html>
