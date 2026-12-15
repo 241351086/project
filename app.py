@@ -46,9 +46,16 @@ def init_db():
             nama_tim TEXT NOT NULL, captain_wa TEXT NOT NULL,
             status_pembayaran TEXT NOT NULL DEFAULT 'Belum Bayar');
     """)
-    for name, env in (("admin", "ADMIN_PASSWORD"), ("user", "USER_PASSWORD")):
+    accounts = (
+        # (username, nama variabel di .env, role)
+        ("admin", "ADMIN_PASSWORD", "admin"),
+        ("user", "USER_PASSWORD", "user"),
+        ("admin1", "ADMIN_PASSWORD1", "admin"),
+        ("user2", "USER_PASSWORD2", "user"),
+    )
+    for name, env, role in accounts:
         db.execute("INSERT OR REPLACE INTO users VALUES (?, ?, ?)",
-                   (name, generate_password_hash(os.environ[env]), name))
+                   (name, generate_password_hash(os.environ[env]), role))
     db.commit()
     db.close()
 
